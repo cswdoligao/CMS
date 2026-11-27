@@ -511,7 +511,16 @@ async function cswdoSaveCase(event){
   event.preventDefault(); event.stopImmediatePropagation();
   if (!cswdoUser || !cswdoProfile) return alert('Please sign in first.');
   if (cswdoProfile.role==='cswd_officer') return alert('CSWD Officer accounts have read-only case access.');
-  const form=$('caseForm'), d=Object.fromEntries(new FormData(form).entries());
+  const form=$('caseForm');
+  // Disabled form controls are omitted from FormData. Single-program social workers
+  // have programInput disabled, so preserve its selected value explicitly.
+  const selectedProgram = document.getElementById('programInput')?.value || '';
+  const d=Object.fromEntries(new FormData(form).entries());
+  d.program = selectedProgram;
+  if (!d.program) return alert('Please select an authorized program before saving.');
+  if (cswdoProfile.role === 'social_worker' && !cswdoIsProgramAllowed(d.program)) {
+    return alert('You are not authorized to encode cases under this program.');
+  }
   if(['Other (please specify)','Others please specify'].includes(d.caseType)){d.caseType=(d.caseTypeOther||'').trim();if(!d.caseType)return alert('Please specify the other concern.');}
   delete d.caseTypeOther;
    if(d.program==='CICL'&&d.cicl_offense==='Others please specify'){
